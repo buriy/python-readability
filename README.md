@@ -64,6 +64,10 @@ from its test suite. The [quality evaluation](https://github.com/buriy/python-re
 includes the corpus, methodology, complete results, failures, and per-page
 measurements.
 
+For plain article text, call `Document(html).summary_text()`. It preserves
+inline text, decodes HTML entities and puts paragraphs and line breaks on
+separate lines. Like `summary()`, call it after extracting metadata.
+
 ## Security
 
 `Document.summary()` removes common active content while extracting an article,

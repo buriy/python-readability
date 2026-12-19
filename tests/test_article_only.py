@@ -49,6 +49,19 @@ class TestArticleOnly(unittest.TestCase):
 
     """
 
+    def test_summary_text(self):
+        html = (
+            "<html><head><title>Not article text</title></head><body>"
+            "<article><p>Fish &amp; <em>chips</em> are served at noon.</p>"
+            "<p>Second paragraph, with a <a href='/'>link</a>.<br>New line.</p>"
+            "</article></body></html>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "Fish & chips are served at noon.\n"
+            "Second paragraph, with a link.\nNew line.",
+        )
+
     def test_si_sample(self):
         """Using the si sample, load article with only opening body element"""
         sample = load_sample("si-game.sample.html")
