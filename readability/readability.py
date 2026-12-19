@@ -242,6 +242,24 @@ class Document:
         """
         return clean_attributes(tounicode(self._html(), method="html"))
 
+    def summary_text(self):
+        """Return plain article text with line breaks between blocks.
+
+        Like summary(), this modifies the document's internal DOM.
+        """
+        markup = self.summary(html_partial=True)
+        if not markup:
+            return ""
+        root = fragment_fromstring(markup, create_parent=True)
+        for element in root.iter(
+            "article", "blockquote", "br", "div", "h1", "h2", "h3", "h4",
+            "h5", "h6", "li", "p", "pre", "section", "td", "th", "tr",
+        ):
+            element.text = "\n" + (element.text or "")
+            element.tail = "\n" + (element.tail or "")
+        lines = root.text_content().splitlines()
+        return "\n".join(line.strip() for line in lines if line.strip())
+
     def summary(self, html_partial=False, keep_all_images=False):
         """
         Given a HTML file, extracts the text of the article.
