@@ -49,6 +49,20 @@ class TestArticleOnly(unittest.TestCase):
 
     """
 
+    def test_summary_text_separates_description_list_items(self):
+        html = (
+            "<html><body><article>"
+            "<p>This glossary describes the fields in each published record.</p>"
+            "<dl><dt>City</dt><dd>New <em>York</em></dd>"
+            "<dt>Country</dt><dd>USA</dd></dl>"
+            "</article></body></html>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "This glossary describes the fields in each published record.\n"
+            "City\nNew York\nCountry\nUSA",
+        )
+
     def test_summary_text(self):
         html = (
             "<html><head><title>Not article text</title></head><body>"

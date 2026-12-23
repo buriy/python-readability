@@ -252,8 +252,9 @@ class Document:
             return ""
         root = fragment_fromstring(markup, create_parent=True)
         for element in root.iter(
-            "article", "blockquote", "br", "div", "h1", "h2", "h3", "h4",
-            "h5", "h6", "li", "p", "pre", "section", "td", "th", "tr",
+            "article", "blockquote", "br", "dd", "div", "dl", "dt",
+            "h1", "h2", "h3", "h4", "h5", "h6", "li", "p", "pre",
+            "section", "td", "th", "tr",
         ):
             element.text = "\n" + (element.text or "")
             element.tail = "\n" + (element.tail or "")
