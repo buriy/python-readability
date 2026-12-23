@@ -5,6 +5,7 @@ import sys
 import urllib.request
 import urllib.parse
 import urllib.error
+from html import escape
 
 from lxml.etree import tostring
 from lxml.etree import tounicode
@@ -15,6 +16,7 @@ from lxml.html import HtmlElement
 
 from .cleaners import clean_attributes
 from .cleaners import html_cleaner
+from .cleaners import normalize_spaces
 from .htmls import build_doc
 from .htmls import get_body
 from .htmls import get_title
@@ -66,6 +68,63 @@ REGEXES = {
 }
 
 
+TEXT_BLOCKS = {
+    "address", "article", "aside", "blockquote", "br", "caption", "dd", "div",
+    "dl", "dt", "figcaption", "figure", "footer", "h1", "h2", "h3", "h4",
+    "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
+    "table", "td", "th", "tr", "ul",
+}
+
+
+def _formatted_text(root):
+    lines = []
+    parts = []
+
+    def flush():
+        # Join inline fragments before collapsing whitespace to keep punctuation intact.
+        line = normalize_spaces("".join(parts))
+        if line:
+            lines.append(line)
+        parts.clear()
+
+    def visit(element, preformatted=False):
+        tag = element.tag
+        if tag in ("head", "noscript", "template", "script", "style"):
+            return
+        if preformatted and tag == "br":
+            parts.append("\n")
+            return
+        block = not preformatted and tag in TEXT_BLOCKS
+        if block:
+            flush()
+
+        if block and tag == "tr" and not normalize_spaces(element.text) and all(
+            child.tag in ("td", "th") and not normalize_spaces(child.tail)
+            for child in element
+        ):
+            cells = [normalize_spaces(_formatted_text(cell)) for cell in element]
+            if any(cells):
+                lines.append("\t".join(cells))
+            return
+
+        if element.text:
+            parts.append(element.text)
+        for child in element:
+            visit(child, preformatted or tag == "pre")
+            if child.tail:
+                parts.append(child.tail)
+
+        if block and tag == "pre":
+            lines.extend("".join(parts).splitlines())
+            parts.clear()
+        elif block:
+            flush()
+
+    visit(root)
+    flush()
+    return "\n".join(lines)
+
+
 class Unparseable(ValueError):
     pass
 
@@ -93,6 +152,8 @@ def is_video_url(url):
     try:
         parsed = urllib.parse.urlsplit(url)
     except ValueError:
+        return False
+    if parsed.username is not None or "\\" in parsed.netloc:
         return False
     return parsed.scheme in ("http", "https") and parsed.hostname in {
         "youtube.com",
@@ -162,7 +223,9 @@ class Document:
         .title() -- full title
         .short_title() -- cleaned up title
         .content() -- full content
+        .text() -- formatted plain text of the full page
         .summary() -- cleaned up content
+        .summary_text() -- formatted plain text of the article
         """
         self.input = input
         self.html = None
@@ -223,6 +286,13 @@ class Document:
         """Returns document body"""
         return get_body(self._html(True))
 
+    def text(self):
+        """Return formatted plain text of the full page, including navigation and footers.
+
+        Use the same formatting as summary_text() without selecting an article.
+        """
+        return _formatted_text(self._html(True))
+
     def title(self):
         """Returns document title"""
         return get_title(self._html(True))
@@ -245,20 +315,15 @@ class Document:
     def summary_text(self):
         """Return plain article text with line breaks between blocks.
 
+        Collapse whitespace in prose, preserve preformatted lines, and
+        separate table cells with tabs, flattening each cell to one line.
         Like summary(), this modifies the document's internal DOM.
         """
         markup = self.summary(html_partial=True)
         if not markup:
             return ""
         root = fragment_fromstring(markup, create_parent=True)
-        for element in root.iter(
-            "article", "blockquote", "br", "div", "h1", "h2", "h3", "h4",
-            "h5", "h6", "li", "p", "pre", "section", "td", "th", "tr",
-        ):
-            element.text = "\n" + (element.text or "")
-            element.tail = "\n" + (element.tail or "")
-        lines = root.text_content().splitlines()
-        return "\n".join(line.strip() for line in lines if line.strip())
+        return _formatted_text(root)
 
     def summary(self, html_partial=False, keep_all_images=False):
         """
@@ -1170,7 +1235,12 @@ def main():
         if options.browser:
             from .browser import open_in_browser
 
-            result = "<h2>" + doc.short_title() + "</h2><br/>" + doc.summary()
+            result = (
+                '<meta http-equiv="Content-Security-Policy" '
+                "content=\"default-src 'none'; base-uri 'none'; form-action 'none'\">"
+                f"<h2>{escape(doc.short_title())}</h2><br/>"
+                + doc.summary(html_partial=True)
+            )
             open_in_browser(result)
         else:
             result = "Title:" + doc.short_title() + "\n" + doc.summary()

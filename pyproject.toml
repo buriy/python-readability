@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "readability-lxml"
-version = "0.9"
+version = "0.9.1"
 description = "fast html to text parser (article readability tool) with python 3 support"
 authors = ["Yuri Baburov <burchik@gmail.com>"]
 license = "Apache License 2.0"
@@ -9,7 +9,7 @@ packages = [
     { include = "readability" },
 ]
 include = [
-    { path = "NOTICE", format = ["sdist", "wheel"] },
+    { path = "NOTICE", format = ["sdist"] },
 ]
 
 [tool.poetry.dependencies]

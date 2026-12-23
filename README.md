@@ -31,6 +31,9 @@ $ conda install -c conda-forge readability-lxml
 >>> print(doc.title())
 Example Domain
 
+>>> full_page_text = doc.text()
+>>> article_text = doc.summary_text()
+
 >>> print(doc.summary())
 <html><body><div><body id="readabilityBody">
 <div>
@@ -64,9 +67,13 @@ from its test suite. The [quality evaluation](https://github.com/buriy/python-re
 includes the corpus, methodology, complete results, failures, and per-page
 measurements.
 
-For plain article text, call `Document(html).summary_text()`. It preserves
-inline text, decodes HTML entities and puts paragraphs and line breaks on
-separate lines. Like `summary()`, call it after extracting metadata.
+For plain text, use `Document(html).text()` for the whole page, including
+navigation and footers, or `Document(html).summary_text()` for the article.
+Both methods preserve inline punctuation, paragraph breaks and code indentation.
+Table rows occupy separate lines with tabs between cells. Like `summary()`,
+call `summary_text()` after extracting metadata.
+
+[Установка и извлечение текста](https://github.com/buriy/python-readability/blob/0.9.1/docs/setup.md)
 
 ## Security
 
@@ -74,8 +81,19 @@ separate lines. Like `summary()`, call it after extracting metadata.
 but readability-lxml is not a security boundary or a general-purpose HTML
 sanitizer. Applications that render untrusted output must apply a dedicated
 allowlist sanitizer and an appropriate Content Security Policy.
+Escape plain text before inserting it into HTML. The CLI browser preview
+blocks external resources, including remote images and embedded video.
 
 ## Change Log
+- 0.9.1
+  - Возможности
+    - `Document.text()` возвращает форматированный текст всей страницы, а `Document.summary_text()` — только статьи. Оба метода сохраняют отступы кода и разделяют ячейки таблиц табуляцией.
+  - Исправленные ошибки
+    - При просмотре через `--browser` разметка в заголовке отображается как текст. Предпросмотр блокирует скрипты, загрузку внешних ресурсов и отправку форм.
+    - `Document.summary()` исключает видеовставки, если адрес содержит данные пользователя или обратную косую черту в адресной части URL.
+  - Технические изменения
+    - Проверки Python 3.8–3.14 выполняются на Ubuntu 24.04. Для форматирования текста используется уже установленная библиотека lxml.
+    - При установке wheel файл NOTICE остаётся в каталоге лицензий пакета и больше не записывается в общий каталог site-packages.
 - 0.9
   - Expanded the declared Python range through 3.14, added `lxml` 6 support, and updated packaging metadata for Markdown documentation and current `cssselect` releases.
   - Added `python -m readability` execution for local files and URLs.
