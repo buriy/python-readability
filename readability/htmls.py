@@ -58,12 +58,10 @@ def get_title(doc):
 
 
 def get_author(doc):
-    author = doc.find(".//meta[@name='author']")
-    if author is None or 'content' not in author.keys() or \
-       len(author.get('content')) == 0:
-        return "[no-author]"
-
-    return author.get('content')
+    for meta in doc.iterfind(".//meta[@name]"):
+        if meta.get("name").lower() == "author" and meta.get("content"):
+            return meta.get("content")
+    return "[no-author]"
 
 
 def add_match(collection, text, orig):

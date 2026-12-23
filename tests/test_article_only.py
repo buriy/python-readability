@@ -846,6 +846,18 @@ class TestArticleOnly(unittest.TestCase):
         doc = Document(sample)
         assert 'Alex von Tunzelmann' == doc.author()
 
+    def test_author_name_is_case_insensitive(self):
+        doc = Document('<html><head><meta name="Author" content="Jane Doe"></head></html>')
+        assert doc.author() == 'Jane Doe'
+
+    def test_author_uses_first_nonempty_value(self):
+        doc = Document(
+            '<html><head><meta name="author" content="">'
+            '<meta name="author" content="Jane Doe">'
+            '<meta name="author" content="John Doe"></head></html>'
+        )
+        assert doc.author() == 'Jane Doe'
+
     def test_author_absent(self):
         sample = load_sample("si-game.sample.html")
         doc = Document(sample)
