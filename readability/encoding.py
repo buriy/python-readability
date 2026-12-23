@@ -1,3 +1,4 @@
+import codecs
 import re
 try:
     import cchardet as chardet
@@ -48,7 +49,8 @@ def get_encoding(page):
             page.decode(encoding)
             # It worked!
             return encoding
-        except UnicodeDecodeError:
+        except (UnicodeDecodeError, LookupError):
+            # LookupError: the declared charset is not a known codec
             pass
 
     # Fallback to chardet if declared encodings fail
@@ -61,4 +63,8 @@ def get_encoding(page):
     enc = res["encoding"] or "utf-8"
     # print '->', enc, "%.2f" % res['confidence']
     enc = fix_charset(enc)
+    try:
+        codecs.lookup(enc)
+    except LookupError:
+        return "utf-8"
     return enc
