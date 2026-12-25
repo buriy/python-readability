@@ -107,8 +107,12 @@ def _formatted_text(root):
                 lines.append("\t".join(cells))
             return
 
-        if element.text:
-            parts.append(element.text)
+        text = element.text
+        if text and tag == "pre" and text.startswith("\n"):
+            # Browsers ignore a newline right after the <pre> start tag.
+            text = text[1:]
+        if text:
+            parts.append(text)
         for child in element:
             visit(child, preformatted or tag == "pre")
             if child.tail:

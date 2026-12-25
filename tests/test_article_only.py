@@ -129,6 +129,20 @@ class TestArticleOnly(unittest.TestCase):
             "Example code with two statements:\nif a < b:\n    run()\n\n    stop()\nAfter the example.",
         )
 
+    def test_text_methods_skip_newline_after_pre_start_tag(self):
+        html = (
+            "<article><p>Install the package, then run it on a page:</p>"
+            "<pre>\npip install readability-lxml\n\npython -m readability page.html\n</pre>"
+            "<pre>\n\nafter one blank line</pre></article>"
+        )
+        expected = (
+            "Install the package, then run it on a page:\n"
+            "pip install readability-lxml\n\npython -m readability page.html\n"
+            "\nafter one blank line"
+        )
+        self.assertEqual(Document(html).text(), expected)
+        self.assertEqual(Document(html).summary_text(), expected)
+
     def test_summary_text_caption_and_definitions(self):
         html = (
             "<article><p>Read the diagram and definitions below.</p>"
