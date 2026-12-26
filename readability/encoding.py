@@ -51,6 +51,16 @@ def get_encoding(page):
         except UnicodeDecodeError:
             pass
 
+    # A page that decodes as UTF-8 is almost certainly UTF-8: multi-byte UTF-8
+    # sequences are self-validating, so other encodings rarely produce valid
+    # UTF-8 bytes. Check this before guessing, as a guess of a single byte
+    # encoding turns such a page into mojibake.
+    try:
+        page.decode("utf-8")
+        return "utf-8"
+    except UnicodeDecodeError:
+        pass
+
     # Fallback to chardet if declared encodings fail
     # Remove all HTML tags, and leave only text for chardet
     text = re.sub(br'(\s*</?[^>]*>)+\s*', b' ', page).strip()
