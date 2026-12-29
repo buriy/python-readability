@@ -49,6 +49,42 @@ class TestArticleOnly(unittest.TestCase):
 
     """
 
+    def test_text_keeps_full_page_before_and_after_summary(self):
+        html = (
+            "<html><head><title>Page title</title></head><body>"
+            "<header>Daily news</header><nav>Home</nav>"
+            "<article><p>A full paragraph with enough information for the reader.</p></article>"
+            "<aside>Related stories</aside><footer>Contact us</footer></body></html>"
+        )
+        doc = Document(html)
+        expected = (
+            "Daily news\nHome\nA full paragraph with enough information for the reader."
+            "\nRelated stories\nContact us"
+        )
+        self.assertEqual(doc.text(), expected)
+        self.assertEqual(doc.title(), "Page title")
+        self.assertNotIn("Contact us", doc.summary_text())
+        self.assertEqual(doc.text(), expected)
+
+    def test_text_skips_hidden_markup_and_keeps_following_text(self):
+        html = (
+            "<body>Before<script>ignored()</script><style>p {color:red}</style>"
+            "<span hidden>hidden</span><span style='display:none'>hidden</span>"
+            "<noscript>disabled</noscript><template>placeholder</template> after."
+            "<pre>one<br>  two</pre></body>"
+        )
+        doc = Document(html)
+        self.assertEqual(doc.text(), "Before after.\none\n  two")
+        self.assertEqual(doc.text(), "Before after.\none\n  two")
+
+    def test_text_formats_short_fragments(self):
+        html = (
+            b"<nav>Menu</nav>Fish &amp;\n <b>chips</b>!<br>Lunch"
+            b"<table><tr><td>Price</td><td>5</td></tr></table>"
+        )
+        self.assertEqual(Document(html).text(), "Menu\nFish & chips!\nLunch\nPrice\t5")
+        self.assertEqual(Document("<head><title>Title only</title></head>").text(), "")
+
     def test_summary_text(self):
         html = (
             "<html><head><title>Not article text</title></head><body>"
@@ -60,6 +96,71 @@ class TestArticleOnly(unittest.TestCase):
             Document(html).summary_text(),
             "Fish & chips are served at noon.\n"
             "Second paragraph, with a link.\nNew line.",
+        )
+
+    def test_text_methods_preserve_literal_markup_as_text(self):
+        body = "The text &lt;em&gt;example&lt;/em&gt; stays literal &amp; readable."
+        html = f"<article><p>{body}<template>Unpublished</template></p></article>"
+        expected = "The text <em>example</em> stays literal & readable."
+        doc = Document(html, xpath=True)
+        self.assertEqual(doc.text(), expected)
+        self.assertEqual(doc.summary_text(), expected)
+        self.assertEqual(doc.summary_text(), expected)
+
+    def test_summary_text_wrapped_prose(self):
+        html = (
+            "<article><h2>One\n heading</h2><p>Read\n  the <a href='/'>full "
+            "<em>story</em></a>,\tthen re<strong>read</strong> it.<br>Next line.</p>"
+            "<ul><li>First list item</li><li>Second list item</li></ul></article>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "One heading\nRead the full story, then reread it.\nNext line.\nFirst list item\nSecond list item",
+        )
+
+    def test_summary_text_preformatted(self):
+        html = (
+            "<article><p>Example code with two statements:</p>"
+            "<pre><code>if a &lt; b:<br>    <span>run()</span>\n\n    stop()</code></pre>"
+            "<p>After the example.</p></article>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "Example code with two statements:\nif a < b:\n    run()\n\n    stop()\nAfter the example.",
+        )
+
+    def test_summary_text_caption_and_definitions(self):
+        html = (
+            "<article><p>Read the diagram and definitions below.</p>"
+            "<figure>Diagram<figcaption>Figure 1</figcaption></figure>"
+            "<dl><dt>Node</dt><dd>A machine</dd><dt>Cluster</dt><dd>Several nodes</dd></dl>"
+            "</article>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "Read the diagram and definitions below.\nDiagram\nFigure 1\nNode\nA machine\nCluster\nSeveral nodes",
+        )
+
+    def test_summary_text_table(self):
+        html = (
+            "<article><p>Measurements for the current reporting period.</p>"
+            "<table><caption>Results</caption><tr><th>Name</th><th>Unit</th><th>Value</th></tr>"
+            "<tr><td><p>Air</p><p>temperature</p></td><td></td><td>12 &amp; rising</td></tr>"
+            "</table></article>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "Measurements for the current reporting period.\nResults\nName\tUnit\tValue\nAir temperature\t\t12 & rising",
+        )
+
+    def test_summary_text_table_with_text_outside_cells(self):
+        html = (
+            "<article><p>Measurements for the current reporting period.</p>"
+            "<table><tr>Reading<td>Air temperature</td>in degrees Celsius</tr></table></article>"
+        )
+        self.assertEqual(
+            Document(html).summary_text(),
+            "Measurements for the current reporting period.\nReading\nAir temperature\nin degrees Celsius",
         )
 
     def test_si_sample(self):
@@ -502,14 +603,18 @@ class TestArticleOnly(unittest.TestCase):
             <p>{article_text}</p>
             <iframe src="https://youtube.com.evil.example/embed/attack"></iframe>
             <iframe src="https://youtube.com:443@evil.example/embed/attack"></iframe>
+            <iframe src="https://user@www.youtube.com/embed/private"></iframe>
             <iframe src="https://www.youtube.com/embed/safe"></iframe>
+            <iframe src="https://vimeo.com/123"></iframe>
         </article></body></html>
         """
 
         summary = Document(sample).summary()
 
         self.assertNotIn("evil.example", summary)
+        self.assertNotIn("user@", summary)
         self.assertIn("https://www.youtube.com/embed/safe", summary)
+        self.assertIn("https://vimeo.com/123", summary)
 
     def test_removes_active_html_content(self):
         article_text = "Security article with useful explanatory text. " * 8
