@@ -2,6 +2,8 @@ import os
 import time
 import unittest
 
+from lxml import etree, html
+
 from readability import Document
 from functools import wraps
 
@@ -65,6 +67,26 @@ class TestArticleOnly(unittest.TestCase):
         self.assertEqual(doc.title(), "Page title")
         self.assertNotIn("Contact us", doc.summary_text())
         self.assertEqual(doc.text(), expected)
+
+    def test_parsed_html_is_reusable_after_extraction(self):
+        page = (
+            "<html><head><title>Page title</title></head><body><article>"
+            "<p hidden>Unpublished</p><span style='display:none'>Promo</span>"
+            "<p>A full paragraph with enough information for the reader.</p>"
+            "</article></body></html>"
+        )
+        for source in (
+            html.document_fromstring(page),
+            html.document_fromstring(page).getroottree(),
+            etree.HTML(page).getroottree(),
+        ):
+            with self.subTest(source=source):
+                original = etree.tostring(source)
+                doc = Document(source)
+                self.assertEqual(doc.text(), Document(page).text())
+                self.assertEqual(doc.summary_text(), Document(page).summary_text())
+                self.assertEqual(doc.title(), "Page title")
+                self.assertEqual(etree.tostring(source), original)
 
     def test_text_skips_hidden_markup_and_keeps_following_text(self):
         html = (
