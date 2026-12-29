@@ -10,6 +10,25 @@ from readability.benchmark import body_tokens, calculate_metrics, main
 
 
 class TestBenchmark(unittest.TestCase):
+    def test_inline_markup_does_not_change_benchmark_tokens(self):
+        plain = "<p>Reread today's report.</p><p>After<br>lunch</p>"
+        marked = (
+            "<h1>Excluded title</h1><p>Re<strong>read</strong> "
+            "today<em>'s</em> report.</p><p>After<br>lunch</p>"
+        )
+        self.assertEqual(body_tokens(marked), body_tokens(plain))
+
+    def test_block_and_table_boundaries_still_separate_tokens(self):
+        markup = (
+            "<p>Re<em>ad</em></p><p>more</p>"
+            "<table><tr><td>Air</td><td>quality</td></tr></table>"
+        )
+        self.assertEqual(body_tokens(markup), ["read", "more", "air", "quality"])
+
+    def test_excluded_headings_separate_words_but_inline_comments_do_not(self):
+        markup = "<div>News<h1>Title</h1>In<!-- note -->dex</div>"
+        self.assertEqual(body_tokens(markup), ["news", "index"])
+
     def make_fixture(self, root, ideal_text):
         fixture = root / "example"
         fixture.mkdir()
