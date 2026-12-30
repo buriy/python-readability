@@ -5,7 +5,7 @@ try:
 except ImportError:
     from lxml_html_clean import Cleaner
 
-bad_attrs = ["width", "height", "style", "[-a-z]*color", "background[-a-z]*", "on*"]
+bad_attrs = ["width", "height", "style", "[-a-z]*color", "background[-a-z]*", "on[a-z]+"]
 single_quoted = "'[^']+'"
 double_quoted = '"[^"]+"'
 non_space = "[^ \"'>]+"
