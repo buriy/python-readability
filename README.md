@@ -73,7 +73,7 @@ Both methods preserve inline punctuation, paragraph breaks and code indentation.
 Table rows occupy separate lines with tabs between cells. Like `summary()`,
 call `summary_text()` after extracting metadata.
 
-[Установка и извлечение текста](https://github.com/buriy/python-readability/blob/0.9.1/docs/setup.md)
+[Installation and text extraction](https://github.com/buriy/python-readability/blob/0.9.1/docs/setup.md)
 
 ## Security
 
@@ -86,33 +86,23 @@ blocks external resources, including remote images and embedded video.
 
 ## Change Log
 - 0.9.1
-  - Возможности
-    - `Document.text()` возвращает форматированный текст всей страницы, а `Document.summary_text()` — только статьи. Оба метода сохраняют отступы кода и разделяют ячейки таблиц табуляцией.
-  - Исправленные ошибки
-    - При просмотре через `--browser` разметка в заголовке отображается как текст. Предпросмотр блокирует скрипты, загрузку внешних ресурсов и отправку форм.
-    - `Document.summary()` исключает видеовставки, если адрес содержит данные пользователя или обратную косую черту в адресной части URL.
-  - Технические изменения
-    - Проверки Python 3.8–3.14 выполняются на Ubuntu 24.04. Для форматирования текста используется уже установленная библиотека lxml.
-    - При установке wheel файл NOTICE остаётся в каталоге лицензий пакета и больше не записывается в общий каталог site-packages.
+  - Use `Document.text()` for the whole page or `Document.summary_text()` for the article. Both preserve paragraph breaks and code indentation and separate table cells with tabs.
+  - The browser preview displays page titles as plain text and blocks scripts, external resources and form submissions.
+  - `Document.summary()` skips embedded videos with misleading or malformed host addresses.
 - 0.9
-  - Expanded the declared Python range through 3.14, added `lxml` 6 support, and updated packaging metadata for Markdown documentation and current `cssselect` releases.
-  - Added `python -m readability` execution for local files and URLs.
-  - Fixed bytes input and encoding detection.
-  - Fixed `get_clean_html()` before another API call has initialized the document.
-  - Fixed shortened-title selection and CJK title length handling.
-  - Fixed XPath annotations incorrectly affecting the ruthless-parser retry length.
-  - Preserved inline links and formatting elements when converting misused `<div>` elements into paragraphs.
-  - Removed inline `display: none`, `visibility: hidden`, HTML `hidden`, and `<noscript>` fallback content before scoring.
-  - Preserved content containers whose class or ID also contains an unlikely-candidate term such as `sidebar`.
-  - Preserved code blocks and semantic `<main>` or `<article>` containers during unlikely-candidate filtering.
-  - Recovered editorial leads, heading preambles, split article segments, and substantial list-based articles.
-  - Removed trailing linked calls to action without weakening general link-density filtering.
-  - Restricted retained video iframes to exact HTTP(S) YouTube and Vimeo hosts, preventing lookalike-host and userinfo URL bypasses, and removed active `srcdoc` content.
-  - Added 181 reproducible fixtures: 166 quality fixtures split into base, Dragnet, GitHub user-issue, and complete 130-page Mozilla Readability corpora, plus 15 manually curated real-page regression fixtures from `jcharum/lxml-readability`.
-  - Replaced the unmaintained nose test runner with pytest in local, tox, and GitHub Actions workflows.
-  - Updated development and release targets for portable module execution, PEP 517 builds, version synchronization, isolated artifact checks, and current-version uploads.
-  - Improved the 166-page benchmark from precision 0.971, recall 0.884, and F1 0.926 in 0.8.4.1 to precision 0.991, recall 0.956, and F1 0.973.
-  - Corrected the README usage examples.
+  - Added support for Python 3.14 and `lxml` 6.
+  - Added `python -m readability` for local files and URLs.
+  - Fixed encoding detection when reading HTML as bytes.
+  - Fixed `get_clean_html()` when called before any other document method.
+  - Improved short title selection, including titles in Chinese, Japanese and Korean.
+  - Fixed a bug where enabling XPath annotations could change which article text was extracted.
+  - Preserved links and inline formatting when converting `<div>` elements to paragraphs.
+  - Excluded hidden elements and `<noscript>` content from article selection.
+  - Retained code blocks and article sections that were sometimes discarded because of their class names or IDs.
+  - Recovered missing introductions, text before headings, articles split across sections and articles written as lists.
+  - Removed trailing calls to action such as subscription links.
+  - Limited embedded videos to YouTube and Vimeo, rejected misleading hostnames and removed embedded `srcdoc` content.
+  - Improved extraction F1 from 0.926 in 0.8.4.1 to 0.973 on the same [166-page benchmark](https://github.com/buriy/python-readability/blob/master/docs/quality/0.9.md).
   - Fixes GitHub issues [#14](https://github.com/buriy/python-readability/issues/14), [#108](https://github.com/buriy/python-readability/issues/108), [#119](https://github.com/buriy/python-readability/issues/119), [#130](https://github.com/buriy/python-readability/issues/130), [#143](https://github.com/buriy/python-readability/issues/143), [#146](https://github.com/buriy/python-readability/issues/146), [#153](https://github.com/buriy/python-readability/issues/153), [#158](https://github.com/buriy/python-readability/issues/158), [#159](https://github.com/buriy/python-readability/issues/159), [#163](https://github.com/buriy/python-readability/issues/163), [#170](https://github.com/buriy/python-readability/issues/170), [#176](https://github.com/buriy/python-readability/issues/176), [#182](https://github.com/buriy/python-readability/issues/182), [#194](https://github.com/buriy/python-readability/issues/194), and [#196](https://github.com/buriy/python-readability/issues/196).
 - 0.8.4 Better CJK support, thanks @cdhigh
 - 0.8.3.1 Support for python 3.8 - 3.13

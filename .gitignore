@@ -17,3 +17,5 @@ nosetests.xml
 /.venv
 /poetry.lock
 .DS_Store
+/AGENTS.md
+/docs/changes/
