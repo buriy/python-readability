@@ -6,17 +6,19 @@ from pathlib import Path
 
 from lxml import html
 
-from .readability import Document
+from .readability import Document, _formatted_text
 
 
 TOKEN_RE = re.compile(r"\w+(?:['’]\w+)*", re.UNICODE)
 
 
 def body_tokens(content):
-    root = html.fromstring(content)
+    root = html.fromstring(content, parser=html.HTMLParser(remove_comments=True))
     for heading in root.xpath("//h1"):
-        heading.drop_tree()
-    text = " ".join(root.itertext()).lower()
+        # Keep the block boundary and any text after the excluded title.
+        heading.clear(keep_tail=True)
+    # Inline markup can split a single word across several text nodes.
+    text = _formatted_text(root).lower()
     return TOKEN_RE.findall(text)
 
 
