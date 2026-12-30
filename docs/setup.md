@@ -1,13 +1,13 @@
-# Установка readability-lxml 0.9.1 и извлечение текста
+# Install readability-lxml 0.9.1 and extract text
 
-Поддерживаются Python от 3.8.2 до 3.14 включительно. В активном виртуальном окружении установите пакет и проверьте версию.
+Use Python 3.8.2 through 3.14. In an active virtual environment, install the package and check its version.
 
 ```bash
-python -m pip install readability-lxml==0.9.1
+python -m pip install https://github.com/buriy/python-readability/archive/refs/tags/0.9.1.zip
 python -c "import readability; print(readability.__version__)"
 ```
 
-Для извлечения текста из локального файла передайте исходные байты в `Document`. Сначала получите заголовок и полный текст страницы, затем текст статьи.
+To read a local HTML file, pass its bytes to `Document`. Extract the title and full page text before selecting the article.
 
 ```python
 from pathlib import Path
@@ -19,6 +19,8 @@ print(doc.text())
 print(doc.summary_text())
 ```
 
-Метод `text()` включает меню, боковые блоки и подвал. Метод `summary_text()` выбирает основное содержимое статьи. Внешние таблицы стилей не применяются. Оба метода сохраняют абзацы и явные переносы строк, отступы в блоках кода и разделяют ячейки таблиц табуляцией. Переносы внутри ячейки заменяются пробелами.
+Use `text()` to include navigation, sidebars and footers. Use `summary_text()` for the main article. Neither method applies external stylesheets.
 
-Методы возвращают обычный текст с декодированными HTML-сущностями. При вставке результата в HTML экранируйте его. Для вывода HTML из `summary()` используйте отдельную очистку по списку разрешённых элементов и атрибутов.
+Both methods preserve paragraphs, explicit line breaks and indentation in code blocks. Each table row occupies one line, with tabs between cells and spaces in place of line breaks within a cell.
+
+Both methods decode HTML entities. Escape the returned text before inserting it into HTML. If you render HTML from `summary()`, sanitize it separately with an allowlist of elements and attributes.
