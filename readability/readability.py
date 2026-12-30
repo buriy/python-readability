@@ -5,6 +5,7 @@ import sys
 import urllib.request
 import urllib.parse
 import urllib.error
+from copy import deepcopy
 from html import escape
 
 from lxml.etree import tostring
@@ -199,7 +200,7 @@ class Document:
     ):
         """Generate the document
 
-        :param input: string of the html content.
+        :param input: HTML as a string, bytes, an lxml HtmlElement or an HTML ElementTree.
         :param positive_keywords: regex, list or comma-separated string of patterns in classes and ids
         :param negative_keywords: regex, list or comma-separated string in classes and ids
         :param min_text_length: Tunable. Set to a higher value for more precise detection of longer texts.
@@ -249,8 +250,14 @@ class Document:
         return self.html
 
     def _parse(self, input):
-        if isinstance(input, (_ElementTree, HtmlElement)):
-            doc = input
+        if isinstance(input, _ElementTree):
+            input = input.getroot()
+            if not isinstance(input, HtmlElement):
+                # etree.HTML roots lack HTML methods such as drop_tree and resolve_base_href.
+                input = tounicode(input, method="html")
+        if isinstance(input, HtmlElement):
+            # Hidden nodes are removed before cleaning, so copy the caller's tree now.
+            doc = deepcopy(input)
             self.encoding = 'utf-8'
         else:
             doc, self.encoding = build_doc(input)
@@ -259,7 +266,7 @@ class Document:
         for elem in doc.xpath("//*[@style]"):
             if REGEXES["displayNoneRe"].search(elem.get("style")):
                 elem.drop_tree()
-        doc = html_cleaner.clean_html(doc)
+        html_cleaner(doc)
         base_href = self.url
         if base_href:
             # trying to guard against bad links like <a href="http://[http://...">
