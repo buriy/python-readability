@@ -901,6 +901,29 @@ class TestArticleOnly(unittest.TestCase):
         # Check that irrelevant content is mostly gone
         self.assertFalse("一些无关紧要的内容" in summary)
 
+    def test_short_title_prefers_cjk_heading_after_site_name(self):
+        html = (
+            "<title>臺灣日報 | 臺北捷運增開夜間列車</title>"
+            "<h1>臺北捷運<em>增開</em>夜間列車</h1>"
+        )
+        self.assertEqual(Document(html).short_title(), "臺北捷運增開夜間列車")
+
+    def test_short_title_finds_cjk_headline_between_sections(self):
+        html = (
+            "<title>焦點 - 臺鐵增班 - 日報</title>"
+            '<div class="news_title">臺鐵增班</div>'
+        )
+        self.assertEqual(Document(html).short_title(), "臺鐵增班")
+
+    def test_short_title_ignores_partial_and_site_headings(self):
+        for heading in ("臺北捷運", "臺灣日報"):
+            with self.subTest(heading=heading):
+                html = (
+                    "<title>臺北捷運增開夜間列車 | 臺灣日報</title>"
+                    f"<h2>{heading}</h2>"
+                )
+                self.assertEqual(Document(html).short_title(), "臺北捷運增開夜間列車")
+
     def test_shorten_title_delimiter_bug(self):
         """Test that shorten_title handles delimiters correctly when the last part is valid.
 

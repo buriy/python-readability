@@ -66,11 +66,23 @@ def get_author(doc):
     return author.get('content')
 
 
+CJK_RE = re.compile("[\u4e00-\u9fff]+")
+TITLE_DELIMITERS = (" | ", " - ", " :: ", " / ")
+
+
 def add_match(collection, text, orig):
     text = norm_title(text)
     if len(text.split()) >= 2 and len(text) >= 15:
         if text.replace('"', "") in orig.replace('"', ""):
             collection.add(text)
+    elif len(text) >= 4 and CJK_RE.search(text) and text in orig:
+        # Short CJK headings can also be site names or fragments of a headline.
+        # Only prefer one if it matches the longest whole part of the title.
+        for delimiter in TITLE_DELIMITERS:
+            if delimiter in orig:
+                if text == max(orig.split(delimiter), key=len):
+                    collection.add(text)
+                break
 
 
 TITLE_CSS_HEURISTICS = [
@@ -110,31 +122,29 @@ def shorten_title(doc):
             if e.text_content():
                 add_match(candidates, e.text_content(), orig)
 
-    cjk = re.compile('[\u4e00-\u9fff]+')
-
     if candidates:
         title = sorted(candidates, key=len)[-1]
     else:
-        for delimiter in [" | ", " - ", " :: ", " / "]:
+        for delimiter in TITLE_DELIMITERS:
             if delimiter in title:
                 parts = orig.split(delimiter)
                 p0 = parts[0]
                 pl = parts[-1]
-                if (len(p0.split()) >= 4) or (len(p0) >= 4 and cjk.search(p0)):
+                if (len(p0.split()) >= 4) or (len(p0) >= 4 and CJK_RE.search(p0)):
                     title = p0
                     break
-                elif (len(pl.split()) >= 4) or (len(pl) >= 4 and cjk.search(pl)):
+                elif (len(pl.split()) >= 4) or (len(pl) >= 4 and CJK_RE.search(pl)):
                     title = pl
                     break
         else:
             if ": " in title:
                 p1 = orig.split(": ")[-1]
-                if (len(p1.split()) >= 4) or (len(p1) >= 4 and cjk.search(p1)):
+                if (len(p1.split()) >= 4) or (len(p1) >= 4 and CJK_RE.search(p1)):
                     title = p1
                 else:
                     title = orig.split(": ", 1)[1]
 
-    if cjk.search(title):
+    if CJK_RE.search(title):
         if not (4 <= len(title) < 100):  # Allow length >= 4, cap at 100
             return orig
     elif not 15 < len(title) < 150:
